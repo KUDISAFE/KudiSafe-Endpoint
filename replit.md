@@ -15,24 +15,58 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui
+- **Auth**: JWT (bcryptjs + jsonwebtoken)
+- **File uploads**: multer
+
+## Project: KudiSafe
+
+KudiSafe is a full-stack Nigerian fintech + secure vault platform with:
+- User/Admin authentication (JWT)
+- Wallet system (Naira + BTC + USDT)
+- Vault system (money, file, combined)
+- File vault with optional self-destruct
+- KYC verification system
+- Ajo/Contribution circles
+- Referral system (5% rewards)
+- Admin dashboard with analytics
+- 2% withdrawal fee on all withdrawals
+
+### Admin Credentials
+- Email: admin@kudisafe.com
+- Password: Admin@KudiSafe2024
+
+### Withdrawal Fee
+- All withdrawals (wallet, vault, ajo): 2% fee automatically deducted
+- User receives (amount - 2% fee)
 
 ## Structure
 
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
+│   ├── api-server/         # Express API server
+│   │   └── src/
+│   │       ├── routes/     # auth, users, wallet, vaults, files, kyc, ajo, admin
+│   │       └── lib/        # auth.ts (JWT helpers)
+│   └── kudisafe/           # React + Vite frontend (main app + admin)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│       └── src/schema/
+│           ├── users.ts    # users + refresh_tokens tables
+│           ├── wallets.ts  # wallets table
+│           ├── transactions.ts
+│           ├── vaults.ts
+│           ├── files.ts    # vault_files table
+│           ├── kyc.ts      # kyc_records table
+│           └── ajo.ts      # ajo_circles, ajo_members, ajo_ratings
+├── scripts/                # Utility scripts
+│   └── src/
+│       └── seed-admin.ts   # Seeds admin user
+└── uploads/                # File storage (kyc/, files/)
 ```
 
 ## TypeScript & Composite Projects
@@ -56,41 +90,45 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
+- Auth: JWT via `src/lib/auth.ts` — requireAuth, requireAdmin middleware
+- Routes: auth, users, wallet, vaults, files, kyc, ajo, admin
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
 - `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+
+### `artifacts/kudisafe` (`@workspace/kudisafe`)
+
+React + Vite frontend. All pages and admin dashboard in one artifact.
+
+- Pages: login, register, dashboard, wallet, transactions, vaults, files, kyc, ajo, referrals, profile
+- Admin pages: /admin/dashboard, /admin/users, /admin/kyc, /admin/transactions
+- `pnpm --filter @workspace/kudisafe run dev` — run the dev server
 
 ### `lib/db` (`@workspace/db`)
 
 Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+- Push migrations: `pnpm --filter @workspace/db run push`
+- `pnpm --filter @workspace/db run push-force` — if column conflicts
 
 ### `lib/api-spec` (`@workspace/api-spec`)
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
 Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
 
 ### `scripts` (`@workspace/scripts`)
 
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+- `pnpm --filter @workspace/scripts run seed-admin` — seeds admin user
+
+## Payment Integration
+
+- **Paystack**: Set `PAYSTACK_SECRET_KEY` env var for live payments
+- **Flutterwave**: Set `FLUTTERWAVE_SECRET_KEY` env var
+- **Crypto**: Simulated addresses — set `COINBASE_COMMERCE_API_KEY` for live
+
+## Environment Variables
+
+- `JWT_SECRET` — JWT access token secret
+- `JWT_REFRESH_SECRET` — JWT refresh token secret
+- `DATABASE_URL` — automatically provided by Replit
+- `PAYSTACK_SECRET_KEY` — Paystack payment gateway
+- `FLUTTERWAVE_SECRET_KEY` — Flutterwave payment gateway
+- `COINBASE_COMMERCE_API_KEY` — Coinbase Commerce for crypto

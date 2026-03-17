@@ -1,0 +1,126 @@
+REPLIT PROMPT: KudiSafe Full-Stack App
+Build a production-ready fintech + secure storage platform called "KudiSafe".
+VISION:
+KudiSafe is a cross-platform vault system where users can:
+Save money (Naira + Crypto)
+Store private files securely
+Lock funds with time restrictions
+Complete KYC verification
+Participate in Ajo/contribution circles
+Withdraw with 2% fee for withdrawals (Ajo, personal savings)
+Be managed by an admin system
+Rate & comment on hosts/participants in contribution circles
+The system must support:
+Web app (React)
+Mobile apps (via API, React Native-ready)
+Secure backend (Node.js + Express + MongoDB)
+TECH STACK
+Frontend: React + Tailwind CSS, Axios, React Router
+Backend: Node.js + Express, MongoDB + Mongoose
+Auth: JWT + Refresh Tokens, Bcrypt
+Security: Helmet.js, Rate limiting, AES-256 encryption simulation
+Payments: Paystack + Flutterwave for Naira, Coinbase Commerce / Binance Pay API for crypto
+PROJECT STRUCTURE
+/client (React frontend)
+/server (Express backend)
+/uploads (file storage)
+/admin (admin frontend)
+CORE FEATURES
+AUTH SYSTEM
+Signup/Login
+JWT authentication + Refresh tokens
+Password hashing + email validation
+USER WALLET SYSTEM
+nairaBalance + cryptoBalance (BTC, USDT)
+Deposit via payment gateway
+Withdraw (2% fee, only if KYC approved & vault unlocked)
+Transaction history
+Lock/unlock vault logic
+Referral code + reward (5%)
+PAYMENT INTEGRATION (NAIRA)
+Integrate Paystack (primary) and Flutterwave (backup)
+Features: Initialize payment, verify via webhook, auto-credit wallet, store transaction logs
+CRYPTO INTEGRATION
+Use Coinbase Commerce or Binance Pay API (do NOT store private keys)
+Features: Generate deposit address via API, detect incoming crypto, credit user crypto balance, convert between Naira and crypto
+VAULT SYSTEM
+Users can create: Money Vault / File Vault / Combined Vault
+Fields: name, type, targetAmount, balance, lockUntil, createdAt
+Lock funds until date, prevent withdrawal if locked, progress tracking
+FILE VAULT SYSTEM
+Upload files (multer)
+Store in /uploads
+Encrypt metadata
+Attach files to vault
+View/download files, optional self-destruct after X days
+KYC SYSTEM
+User submits: Full name, DOB, ID type, ID upload, selfie
+Status: pending / approved / rejected
+Cannot withdraw until KYC approved
+REFERRAL SYSTEM
+Unique referral code
+Track referrals
+Simulate 5% reward
+AJ0 / CONTRIBUTION CIRCLES MODULE
+Users join Ajo segments (different contribution amounts)
+Auto-debit on scheduled dates
+Auto-credit to member whose turn it is
+Withdrawal fee: 1%
+Ratings & comments for participants and host
+Each Ajo has unique URL per host and segment
+PERSONAL SAVINGS / LOCKABLE FUNDS
+Save for goals, min lock 3 months
+Interest 1% after lock period
+Early withdrawal penalty 2%
+URL structure per user vault
+ADMIN DASHBOARD
+Admin login required
+Features: view users, transactions, approve/reject KYC, freeze/unfreeze users, view vault activity, analytics
+TRANSACTION SYSTEM
+Track deposits, withdrawals, crypto funding, transfers
+Include type, amount, fee, netAmount, status, reference, timestamp
+WITHDRAWAL FEE SYSTEM
+Fee = 2% automatically deducted
+User receives (amount - fee)
+Fee goes to platformRevenue
+SECURITY RULES
+Role-based access (user/admin)
+Validate inputs
+Encrypt sensitive data
+Secure file uploads
+Verify all webhooks
+Store API keys in environment variables
+FRONTEND (USER)
+Pages: Signup/Login, Dashboard, Wallet, Vaults, Vault Details, KYC Submission, Transactions, Ajo participation
+UI: fintech style, cards, progress bars, lock badge, countdown timers
+ADMIN FRONTEND
+Pages: Admin login, Dashboard, Users table, KYC approvals, Transactions view
+BACKGROUND JOBS
+Cron job to unlock expired vaults
+Cron job to delete expired files
+Cron job to auto-debit Ajo contributions
+DEPLOYMENT READY
+.env support
+Production config
+Backend: Render / Railway
+Frontend: Vercel
+README
+Setup instructions, environment variables, Paystack/Flutterwave setup, crypto API setup, admin guide, withdrawal fee explanation
+MOBILE SUPPORT
+API clean JSON for React Native
+Ready for mobile app integration
+FOCUS
+Build working MVP
+Secure and scalable
+Clean architecture
+Monetization via 2% withdrawal fee
+Vault subscription: Company ₦5k/month (7-day trial), Personal ₦1k/month (2-day trial)
+OUTPUT:
+A complete full-stack application with:
+Web frontend + admin dashboard
+Backend API ready for mobile apps
+Payments + crypto + KYC + admin
+Vault system (company, personal, project)
+Ajo contributions with auto-debit/credit, rating & comments
+Personal savings with lockable funds and penalties
+Withdrawal fee applied correctly

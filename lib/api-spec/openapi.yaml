@@ -2,21 +2,28 @@ openapi: 3.1.0
 info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 1.0.0
+  description: KudiSafe fintech platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: users
+  - name: wallet
+  - name: vaults
+  - name: files
+  - name: kyc
+  - name: ajo
+  - name: admin
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,1368 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenBody"
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  # USER
+  /users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/me/referral:
+    get:
+      operationId: getMyReferral
+      tags: [users]
+      summary: Get referral info
+      responses:
+        "200":
+          description: Referral info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralInfo"
+
+  # WALLET
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get wallet balances
+      responses:
+        "200":
+          description: Wallet data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /wallet/deposit/initiate:
+    post:
+      operationId: initiateDeposit
+      tags: [wallet]
+      summary: Initiate deposit via payment gateway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitiateDepositBody"
+      responses:
+        "200":
+          description: Payment initialized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DepositInitResponse"
+
+  /wallet/deposit/verify:
+    post:
+      operationId: verifyDeposit
+      tags: [wallet]
+      summary: Verify deposit payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyDepositBody"
+      responses:
+        "200":
+          description: Deposit verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /wallet/withdraw:
+    post:
+      operationId: withdrawFunds
+      tags: [wallet]
+      summary: Withdraw funds (2% fee applied)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawBody"
+      responses:
+        "200":
+          description: Withdrawal success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /wallet/transactions:
+    get:
+      operationId: getTransactions
+      tags: [wallet]
+      summary: Get transaction history
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: type
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionListResponse"
+
+  /wallet/crypto/deposit-address:
+    post:
+      operationId: getCryptoDepositAddress
+      tags: [wallet]
+      summary: Get crypto deposit address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CryptoDepositAddressBody"
+      responses:
+        "200":
+          description: Deposit address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CryptoDepositAddressResponse"
+
+  # VAULTS
+  /vaults:
+    get:
+      operationId: getVaults
+      tags: [vaults]
+      summary: List all vaults for current user
+      responses:
+        "200":
+          description: Vault list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vault"
+    post:
+      operationId: createVault
+      tags: [vaults]
+      summary: Create a new vault
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVaultBody"
+      responses:
+        "201":
+          description: Vault created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vault"
+
+  /vaults/{id}:
+    get:
+      operationId: getVault
+      tags: [vaults]
+      summary: Get vault details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Vault
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vault"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateVault
+      tags: [vaults]
+      summary: Update vault
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVaultBody"
+      responses:
+        "200":
+          description: Updated vault
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vault"
+    delete:
+      operationId: deleteVault
+      tags: [vaults]
+      summary: Delete vault
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /vaults/{id}/deposit:
+    post:
+      operationId: depositToVault
+      tags: [vaults]
+      summary: Deposit funds into vault
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VaultFundBody"
+      responses:
+        "200":
+          description: Updated vault
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vault"
+
+  /vaults/{id}/withdraw:
+    post:
+      operationId: withdrawFromVault
+      tags: [vaults]
+      summary: Withdraw from vault (2% fee, must be unlocked)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VaultFundBody"
+      responses:
+        "200":
+          description: Withdrawal result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vault"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # FILES
+  /files:
+    get:
+      operationId: getFiles
+      tags: [files]
+      summary: List user files
+      responses:
+        "200":
+          description: File list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VaultFile"
+
+  /files/{id}:
+    get:
+      operationId: getFile
+      tags: [files]
+      summary: Get file metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: File
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VaultFile"
+    delete:
+      operationId: deleteFile
+      tags: [files]
+      summary: Delete file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # KYC
+  /kyc:
+    get:
+      operationId: getKyc
+      tags: [kyc]
+      summary: Get KYC status
+      responses:
+        "200":
+          description: KYC record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycRecord"
+
+  # AJO
+  /ajo:
+    get:
+      operationId: getAjoCircles
+      tags: [ajo]
+      summary: List all Ajo circles
+      responses:
+        "200":
+          description: Ajo circles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AjoCircle"
+    post:
+      operationId: createAjoCircle
+      tags: [ajo]
+      summary: Create an Ajo circle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAjoBody"
+      responses:
+        "201":
+          description: Circle created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjoCircle"
+
+  /ajo/{id}:
+    get:
+      operationId: getAjoCircle
+      tags: [ajo]
+      summary: Get Ajo circle details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Circle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjoCircle"
+
+  /ajo/{id}/join:
+    post:
+      operationId: joinAjoCircle
+      tags: [ajo]
+      summary: Join an Ajo circle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjoCircle"
+
+  /ajo/{id}/leave:
+    post:
+      operationId: leaveAjoCircle
+      tags: [ajo]
+      summary: Leave an Ajo circle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Left
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /ajo/{id}/ratings:
+    get:
+      operationId: getAjoRatings
+      tags: [ajo]
+      summary: Get ratings for an Ajo circle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ratings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AjoRating"
+    post:
+      operationId: rateAjoCircle
+      tags: [ajo]
+      summary: Rate an Ajo circle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RateAjoBody"
+      responses:
+        "201":
+          description: Rating submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjoRating"
+
+  # ADMIN
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Admin login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: Admin - list all users
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserListResponse"
+
+  /admin/users/{id}:
+    get:
+      operationId: adminGetUser
+      tags: [admin]
+      summary: Admin - get user details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+
+  /admin/users/{id}/freeze:
+    post:
+      operationId: adminFreezeUser
+      tags: [admin]
+      summary: Admin - freeze or unfreeze user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FreezeUserBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+
+  /admin/kyc:
+    get:
+      operationId: adminGetKycList
+      tags: [admin]
+      summary: Admin - list KYC submissions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: KYC list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminKycRecord"
+
+  /admin/kyc/{id}/review:
+    post:
+      operationId: adminReviewKyc
+      tags: [admin]
+      summary: Admin - approve or reject KYC
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewKycBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminKycRecord"
+
+  /admin/transactions:
+    get:
+      operationId: adminGetTransactions
+      tags: [admin]
+      summary: Admin - list all transactions
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionListResponse"
+
+  /admin/analytics:
+    get:
+      operationId: adminGetAnalytics
+      tags: [admin]
+      summary: Admin - platform analytics
+      responses:
+        "200":
+          description: Analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsResponse"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    RegisterBody:
+      type: object
+      required: [email, password, firstName, lastName, phone]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        referralCode:
+          type: ["string", "null"]
+
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    RefreshTokenBody:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [accessToken, refreshToken, user]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserProfile"
+
+    UserProfile:
+      type: object
+      required: [id, email, firstName, lastName, phone, role, kycStatus, isActive, referralCode, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+        kycStatus:
+          type: string
+        isActive:
+          type: boolean
+        referralCode:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+
+    ReferralInfo:
+      type: object
+      required: [referralCode, referralCount, referralReward]
+      properties:
+        referralCode:
+          type: string
+        referralCount:
+          type: integer
+        referralReward:
+          type: number
+        referrals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferralEntry"
+
+    ReferralEntry:
+      type: object
+      required: [id, email, firstName, lastName, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        createdAt:
+          type: string
+
+    Wallet:
+      type: object
+      required: [id, userId, nairaBalance, btcBalance, usdtBalance, isLocked, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        nairaBalance:
+          type: number
+        btcBalance:
+          type: number
+        usdtBalance:
+          type: number
+        isLocked:
+          type: boolean
+        createdAt:
+          type: string
+
+    InitiateDepositBody:
+      type: object
+      required: [amount, currency, gateway]
+      properties:
+        amount:
+          type: number
+        currency:
+          type: string
+        gateway:
+          type: string
+
+    DepositInitResponse:
+      type: object
+      required: [paymentUrl, reference]
+      properties:
+        paymentUrl:
+          type: string
+        reference:
+          type: string
+
+    VerifyDepositBody:
+      type: object
+      required: [reference]
+      properties:
+        reference:
+          type: string
+
+    WithdrawBody:
+      type: object
+      required: [amount, currency, bankCode, accountNumber, accountName]
+      properties:
+        amount:
+          type: number
+        currency:
+          type: string
+        bankCode:
+          type: string
+        accountNumber:
+          type: string
+        accountName:
+          type: string
+
+    CryptoDepositAddressBody:
+      type: object
+      required: [currency]
+      properties:
+        currency:
+          type: string
+
+    CryptoDepositAddressResponse:
+      type: object
+      required: [address, currency, network]
+      properties:
+        address:
+          type: string
+        currency:
+          type: string
+        network:
+          type: string
+
+    Transaction:
+      type: object
+      required: [id, userId, type, amount, fee, netAmount, status, reference, currency, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+        amount:
+          type: number
+        fee:
+          type: number
+        netAmount:
+          type: number
+        status:
+          type: string
+        reference:
+          type: string
+        currency:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    TransactionListResponse:
+      type: object
+      required: [transactions, total, page, limit]
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    Vault:
+      type: object
+      required: [id, userId, name, type, balance, targetAmount, isLocked, currency, interestEarned, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+        balance:
+          type: number
+        targetAmount:
+          type: number
+        isLocked:
+          type: boolean
+        lockUntil:
+          type: ["string", "null"]
+        interestEarned:
+          type: number
+        currency:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    CreateVaultBody:
+      type: object
+      required: [name, type, targetAmount]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        targetAmount:
+          type: number
+        lockUntil:
+          type: ["string", "null"]
+        currency:
+          type: string
+        description:
+          type: ["string", "null"]
+
+    UpdateVaultBody:
+      type: object
+      properties:
+        name:
+          type: string
+        targetAmount:
+          type: number
+        lockUntil:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+
+    VaultFundBody:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: number
+
+    VaultFile:
+      type: object
+      required: [id, userId, filename, originalName, mimeType, size, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        vaultId:
+          type: ["integer", "null"]
+        filename:
+          type: string
+        originalName:
+          type: string
+        mimeType:
+          type: string
+        size:
+          type: integer
+        selfDestructAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    KycRecord:
+      type: object
+      required: [id, userId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        fullName:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        idType:
+          type: ["string", "null"]
+        idDocumentUrl:
+          type: ["string", "null"]
+        selfieUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+        rejectionReason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    AjoCircle:
+      type: object
+      required: [id, hostId, hostName, name, contributionAmount, frequency, maxMembers, currentMembers, status, averageRating, createdAt]
+      properties:
+        id:
+          type: integer
+        hostId:
+          type: integer
+        hostName:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        contributionAmount:
+          type: number
+        frequency:
+          type: string
+        maxMembers:
+          type: integer
+        currentMembers:
+          type: integer
+        status:
+          type: string
+        nextPayoutDate:
+          type: ["string", "null"]
+        currentPayoutUserId:
+          type: ["integer", "null"]
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/AjoMember"
+        averageRating:
+          type: number
+        createdAt:
+          type: string
+
+    CreateAjoBody:
+      type: object
+      required: [name, contributionAmount, frequency, maxMembers]
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        contributionAmount:
+          type: number
+        frequency:
+          type: string
+        maxMembers:
+          type: integer
+        startDate:
+          type: ["string", "null"]
+
+    AjoMember:
+      type: object
+      required: [id, userId, firstName, lastName, position, hasContributed, joinedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: string
+        position:
+          type: integer
+        hasContributed:
+          type: boolean
+        joinedAt:
+          type: string
+
+    AjoRating:
+      type: object
+      required: [id, ajoCircleId, userId, raterName, rating, createdAt]
+      properties:
+        id:
+          type: integer
+        ajoCircleId:
+          type: integer
+        userId:
+          type: integer
+        raterName:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    RateAjoBody:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+        comment:
+          type: ["string", "null"]
+
+    AdminUser:
+      type: object
+      required: [id, email, firstName, lastName, phone, role, kycStatus, isActive, referralCode, nairaBalance, btcBalance, usdtBalance, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+        kycStatus:
+          type: string
+        isActive:
+          type: boolean
+        referralCode:
+          type: string
+        nairaBalance:
+          type: number
+        btcBalance:
+          type: number
+        usdtBalance:
+          type: number
+        createdAt:
+          type: string
+
+    AdminUserListResponse:
+      type: object
+      required: [users, total, page, limit]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    FreezeUserBody:
+      type: object
+      required: [isActive]
+      properties:
+        isActive:
+          type: boolean
+
+    AdminKycRecord:
+      type: object
+      required: [id, userId, userEmail, userFirstName, userLastName, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userEmail:
+          type: string
+        userFirstName:
+          type: string
+        userLastName:
+          type: string
+        fullName:
+          type: ["string", "null"]
+        dateOfBirth:
+          type: ["string", "null"]
+        idType:
+          type: ["string", "null"]
+        idDocumentUrl:
+          type: ["string", "null"]
+        selfieUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+        rejectionReason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ReviewKycBody:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+        rejectionReason:
+          type: ["string", "null"]
+
+    AnalyticsResponse:
+      type: object
+      required: [totalUsers, totalTransactions, totalRevenue, totalVaults, activeAjoCircles, pendingKyc]
+      properties:
+        totalUsers:
+          type: integer
+        totalTransactions:
+          type: integer
+        totalRevenue:
+          type: number
+        totalVaults:
+          type: integer
+        activeAjoCircles:
+          type: integer
+        pendingKyc:
+          type: integer
+        recentTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        userGrowth:
+          type: array
+          items:
+            $ref: "#/components/schemas/GrowthDataPoint"
+
+    GrowthDataPoint:
+      type: object
+      required: [date, count]
+      properties:
+        date:
+          type: string
+        count:
+          type: integer

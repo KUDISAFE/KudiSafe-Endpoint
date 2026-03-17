@@ -1,0 +1,22 @@
+packages:
+  "framer-motion": "For premium smooth page transitions and micro-interactions"
+  "recharts": "For admin analytics and user dashboard charts"
+  "date-fns": "For elegant date formatting and countdowns"
+  "@hookform/resolvers": "For Zod schema validation in React Hook Form"
+  "react-hook-form": "For robust form state management"
+  "zod": "For strict schema definition and validation"
+  "clsx": "For conditional class merging"
+  "tailwind-merge": "For merging Tailwind CSS classes efficiently"
+
+images:
+  - path: "artifacts/kudisafe/public/images/auth-bg.png"
+    description: "Dark, moody, premium fintech abstract background with deep navy blue, subtle glowing gold lines, and geometric data visualization patterns. Very clean, minimal, luxury feel."
+    aspect_ratio: "16:9"
+  - path: "artifacts/kudisafe/public/images/logo-icon.png"
+    description: "A luxury fintech logo mark on a transparent background. A secure shield or vault combined with a stylized 'K'. Deep navy and gold gradient. Minimalist."
+    aspect_ratio: "1:1"
+
+notes:
+  - "Using global fetch override in App.tsx to append Bearer tokens to all requests automatically."
+  - "Multipart form data used for KYC and File uploads via custom fetch calls, circumventing default JSON hooks."
+  - "App defaults to a dark mode fintech aesthetic."
