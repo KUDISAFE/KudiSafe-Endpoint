@@ -21,6 +21,7 @@ import { AjoCirclesPage, AjoDetailPage, CreateAjoPage } from "./pages/ajo";
 import { ReferralsPage } from "./pages/referrals";
 import { ProfilePage } from "./pages/profile";
 import { AdminDashboard, AdminUsersPage, AdminKycPage } from "./pages/admin";
+import { HomePage } from "./pages/home";
 
 const queryClient = new QueryClient();
 
@@ -38,10 +39,12 @@ function ThemeInit() {
 
 function Router() {
   const [location] = useLocation();
-  const isAdminRoute = location.startsWith("/admin") && location !== "/admin/login";
 
   return (
     <Switch>
+      {/* Homepage */}
+      <Route path="/"><HomePage /></Route>
+
       {/* Auth Routes */}
       <Route path="/login"><AuthPage mode="login" /></Route>
       <Route path="/register"><AuthPage mode="register" /></Route>
@@ -71,14 +74,6 @@ function Router() {
       <Route path="/admin/users"><AppLayout isAdmin><AdminUsersPage /></AppLayout></Route>
       <Route path="/admin/kyc"><AppLayout isAdmin><AdminKycPage /></AppLayout></Route>
       <Route path="/admin/transactions"><AppLayout isAdmin><TransactionsPage /></AppLayout></Route>
-
-      {/* Default Redirect to login if root */}
-      <Route path="/">
-        {() => {
-          window.location.href = '/login';
-          return null;
-        }}
-      </Route>
 
       <Route component={NotFound} />
     </Switch>
